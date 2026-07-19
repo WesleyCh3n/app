@@ -30,9 +30,12 @@ interface PendingPhoto {
 export default function EntryForm({ date, onSaved, onCancel }: EntryFormProps) {
   const [bodyPart, setBodyPart] = useState(BODY_PARTS[0])
   const [customPart, setCustomPart] = useState('')
-  const [finger, setFinger] = useState(FINGERS[0])
+  const [finger, setFinger] = useState(FINGERS[2]) // 中指
   const [knuckle, setKnuckle] = useState(KNUCKLES[0])
-  const [side, setSide] = useState<Side>('')
+  // 手指 is the default body part, and fingers default to the right hand
+  const [side, setSide] = useState<Side>(
+    BODY_PARTS[0] === FINGER_BODY_PART ? 'right' : '',
+  )
   const [painLevel, setPainLevel] = useState(5)
   const [notes, setNotes] = useState('')
   const [photos, setPhotos] = useState<PendingPhoto[]>([])
@@ -97,7 +100,16 @@ export default function EntryForm({ date, onSaved, onCancel }: EntryFormProps) {
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <label className="field">
           <span>哪裡痛？</span>
-          <select value={bodyPart} onChange={(e) => setBodyPart(e.target.value)}>
+          <select
+            value={bodyPart}
+            onChange={(e) => {
+              const next = e.target.value
+              // fingers default to 右; leaving 手指 clears that default
+              if (next === FINGER_BODY_PART) setSide('right')
+              else if (bodyPart === FINGER_BODY_PART) setSide('')
+              setBodyPart(next)
+            }}
+          >
             {BODY_PARTS.map((p) => (
               <option key={p} value={p}>
                 {p}
