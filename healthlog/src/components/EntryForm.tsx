@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { saveEntry, type PainEntry, type PhotoRecord, type Side } from '../db'
+import { compressImage } from '../image'
 import {
   BODY_PARTS,
   FINGER_BODY_PART,
@@ -22,7 +23,7 @@ interface EntryFormProps {
 }
 
 interface PendingPhoto {
-  file: File
+  blob: Blob
   url: string
 }
 
@@ -43,13 +44,12 @@ export default function EntryForm({ date, onSaved, onCancel }: EntryFormProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  function addPhotos(files: FileList | null) {
+  async function addPhotos(files: FileList | null) {
     if (!files) return
-    const added = Array.from(files).map((file) => ({
-      file,
-      url: URL.createObjectURL(file),
-    }))
-    setPhotos((prev) => [...prev, ...added])
+    for (const file of Array.from(files)) {
+      const blob = await compressImage(file)
+      setPhotos((prev) => [...prev, { blob, url: URL.createObjectURL(blob) }])
+    }
   }
 
   function removePhoto(index: number) {
@@ -71,7 +71,7 @@ export default function EntryForm({ date, onSaved, onCancel }: EntryFormProps) {
     try {
       const photoRecords: PhotoRecord[] = photos.map((p) => ({
         id: crypto.randomUUID(),
-        blob: p.file,
+        blob: p.blob,
       }))
       const entry: PainEntry = {
         id: crypto.randomUUID(),
@@ -226,7 +226,7 @@ export default function EntryForm({ date, onSaved, onCancel }: EntryFormProps) {
             multiple
             hidden
             onChange={(e) => {
-              addPhotos(e.target.files)
+              void addPhotos(e.target.files)
               e.target.value = ''
             }}
           />

@@ -57,9 +57,11 @@ body {
   padding: 14px 4px 10px;
 }
 
-.app-header h1 {
-  font-size: 1.4rem;
-  margin: 0;
+.app-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: block;
 }
 
 .header-actions {
@@ -123,12 +125,67 @@ body {
 
 .calendar-title {
   font-weight: 600;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.calendar-title-chevron {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+}
+
+/* Invisible native month picker layered over the title: tapping the
+   title opens the iOS year/month wheels. */
+.month-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: none;
+  padding: 0;
+  font-size: 16px; /* prevents iOS zoom-on-focus */
 }
 
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 2px;
+  touch-action: pan-y; /* keep vertical scroll native; we handle horizontal */
+}
+
+/* new month slides in from the direction you swiped toward */
+@keyframes month-from-right {
+  from {
+    transform: translateX(28px);
+    opacity: 0.2;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes month-from-left {
+  from {
+    transform: translateX(-28px);
+    opacity: 0.2;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.calendar-grid.slide-next {
+  animation: month-from-right 0.18s ease-out;
+}
+
+.calendar-grid.slide-prev {
+  animation: month-from-left 0.18s ease-out;
 }
 
 .calendar-weekday {
@@ -192,6 +249,23 @@ body {
 .day-header h2 {
   font-size: 1.1rem;
   margin: 0;
+}
+
+.btn-today-float {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  z-index: 4;
+  background: var(--card);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 8px 20px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
 }
 
 .empty-state {
@@ -439,25 +513,18 @@ body {
 .tabbar button {
   flex: 0 1 160px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2px;
+  justify-content: center;
   border: none;
   background: none;
+  padding: 8px 0;
   color: var(--text-dim);
-  font-size: 0.75rem;
-  padding: 4px 0;
   cursor: pointer;
+  transition: color 0.15s;
 }
 
 .tabbar button.is-active {
   color: var(--accent);
-  font-weight: 600;
-}
-
-.tab-icon {
-  font-size: 1.3rem;
-  line-height: 1;
 }
 
 /* --- Stats --- */

@@ -3,6 +3,7 @@ import Calendar from './components/Calendar'
 import DayView from './components/DayView'
 import EntryForm from './components/EntryForm'
 import StatsView from './components/StatsView'
+import { CalendarIcon, ChartIcon } from './components/icons'
 import {
   exportAll,
   getDatesWithEntries,
@@ -62,7 +63,11 @@ export default function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>HealthLog</h1>
+        <img
+          className="app-logo"
+          src={`${import.meta.env.BASE_URL}icon-192.png`}
+          alt="HealthLog"
+        />
         <div className="header-actions">
           <button className="btn btn-small" onClick={handleExport}>
             備份
@@ -83,6 +88,13 @@ export default function App() {
               e.target.value = ''
             }}
           />
+          <button
+            className="btn btn-small"
+            onClick={() => location.reload()}
+            aria-label="重新整理"
+          >
+            ↻
+          </button>
         </div>
       </header>
 
@@ -103,6 +115,21 @@ export default function App() {
             onChanged={() => void refresh()}
             onAdd={() => setShowForm(true)}
           />
+
+          {(selectedDate !== today ||
+            year !== new Date().getFullYear() ||
+            month !== new Date().getMonth()) && (
+            <button
+              className="btn-today-float"
+              onClick={() => {
+                const now = new Date()
+                setSelectedDate(todayStr())
+                setMonth({ year: now.getFullYear(), month: now.getMonth() })
+              }}
+            >
+              今天
+            </button>
+          )}
         </>
       ) : (
         <StatsView />
@@ -112,16 +139,16 @@ export default function App() {
         <button
           className={tab === 'calendar' ? 'is-active' : ''}
           onClick={() => setTab('calendar')}
+          aria-label="日曆"
         >
-          <span className="tab-icon">📅</span>
-          日曆
+          <CalendarIcon />
         </button>
         <button
           className={tab === 'stats' ? 'is-active' : ''}
           onClick={() => setTab('stats')}
+          aria-label="統計"
         >
-          <span className="tab-icon">📊</span>
-          統計
+          <ChartIcon />
         </button>
       </nav>
 
