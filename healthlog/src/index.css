@@ -288,6 +288,11 @@ body {
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 12px;
+  cursor: pointer;
+}
+
+.entry-delete {
+  color: var(--text-dim);
 }
 
 .entry-top {

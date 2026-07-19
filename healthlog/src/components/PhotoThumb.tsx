@@ -26,7 +26,13 @@ export default function PhotoThumb({ photoId, onOpen }: PhotoThumbProps) {
 
   if (!url) return <div className="photo-thumb photo-thumb-loading" />
   return (
-    <button className="photo-thumb" onClick={() => onOpen(url)}>
+    <button
+      className="photo-thumb"
+      onClick={(e) => {
+        e.stopPropagation() // open the lightbox, not the card's edit form
+        onOpen(url)
+      }}
+    >
       <img src={url} alt="疼痛照片" />
     </button>
   )

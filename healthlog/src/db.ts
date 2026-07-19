@@ -94,9 +94,16 @@ async function migrateLegacyDB(db: IDBPDatabase<HealthLogDB>) {
   void deleteDB('painlog')
 }
 
-export async function saveEntry(entry: PainEntry, photos: PhotoRecord[]) {
+export async function saveEntry(
+  entry: PainEntry,
+  photos: PhotoRecord[],
+  removedPhotoIds: string[] = [],
+) {
   const db = await getDB()
   const tx = db.transaction(['entries', 'photos'], 'readwrite')
+  for (const id of removedPhotoIds) {
+    void tx.objectStore('photos').delete(id)
+  }
   for (const photo of photos) {
     void tx.objectStore('photos').put(photo)
   }

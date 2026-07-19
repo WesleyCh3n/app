@@ -1,13 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
-import { saveEntry, type PainEntry, type PhotoRecord, type Side } from '../db'
-import { compressImage } from '../image'
+import {
+  getPhoto,
+  saveEntry,
+  type PainEntry,
+  type PhotoRecord,
+  type Side,
+} from '../db'
 import {
   BODY_PARTS,
+  bodyPartLabel,
   FINGER_BODY_PART,
   FINGERS,
   KNUCKLES,
   OTHER_BODY_PART,
 } from '../i18n'
+import { newId } from '../id'
+import { compressImage } from '../image'
 
 const SIDES: { value: Side; label: string }[] = [
   { value: '', label: '不分' },
@@ -18,34 +26,74 @@ const SIDES: { value: Side; label: string }[] = [
 
 interface EntryFormProps {
   date: string
+  /** When set, the form edits this entry instead of creating a new one. */
+  entry?: PainEntry
   onSaved: () => void
   onCancel: () => void
 }
 
 interface PendingPhoto {
+  id?: string // set for photos already stored in the DB
   blob: Blob
   url: string
 }
 
-export default function EntryForm({ date, onSaved, onCancel }: EntryFormProps) {
-  const [bodyPart, setBodyPart] = useState(BODY_PARTS[0])
-  const [customPart, setCustomPart] = useState('')
-  const [finger, setFinger] = useState(FINGERS[2]) // 中指
-  const [knuckle, setKnuckle] = useState(KNUCKLES[0])
+/** Map a stored bodyPart string back onto the form controls. */
+function parseStoredBodyPart(stored: string) {
+  const label = bodyPartLabel(stored)
+  const match = /^(.+)（(.+)）$/.exec(label)
+  if (match && FINGERS.includes(match[1]) && KNUCKLES.includes(match[2])) {
+    return { bodyPart: FINGER_BODY_PART, finger: match[1], knuckle: match[2], custom: '' }
+  }
+  if (label !== OTHER_BODY_PART && BODY_PARTS.includes(label)) {
+    return { bodyPart: label, finger: FINGERS[2], knuckle: KNUCKLES[0], custom: '' }
+  }
+  return {
+    bodyPart: OTHER_BODY_PART,
+    finger: FINGERS[2],
+    knuckle: KNUCKLES[0],
+    custom: label,
+  }
+}
+
+export default function EntryForm({ date, entry, onSaved, onCancel }: EntryFormProps) {
+  const initial = entry ? parseStoredBodyPart(entry.bodyPart) : null
+  const [bodyPart, setBodyPart] = useState(initial?.bodyPart ?? BODY_PARTS[0])
+  const [customPart, setCustomPart] = useState(initial?.custom ?? '')
+  const [finger, setFinger] = useState(initial?.finger ?? FINGERS[2]) // 中指
+  const [knuckle, setKnuckle] = useState(initial?.knuckle ?? KNUCKLES[0])
   // 手指 is the default body part, and fingers default to the right hand
   const [side, setSide] = useState<Side>(
-    BODY_PARTS[0] === FINGER_BODY_PART ? 'right' : '',
+    entry ? entry.side : BODY_PARTS[0] === FINGER_BODY_PART ? 'right' : '',
   )
-  const [painLevel, setPainLevel] = useState(5)
-  const [notes, setNotes] = useState('')
+  const [painLevel, setPainLevel] = useState(entry?.painLevel ?? 5)
+  const [notes, setNotes] = useState(entry?.notes ?? '')
   const [photos, setPhotos] = useState<PendingPhoto[]>([])
   const [saving, setSaving] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  const photosRef = useRef<PendingPhoto[]>([])
+  photosRef.current = photos
   useEffect(() => {
-    return () => photos.forEach((p) => URL.revokeObjectURL(p.url))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => photosRef.current.forEach((p) => URL.revokeObjectURL(p.url))
   }, [])
+
+  // When editing, load the entry's stored photos into the picker.
+  useEffect(() => {
+    if (!entry) return
+    let cancelled = false
+    void (async () => {
+      for (const id of entry.photoIds) {
+        const blob = await getPhoto(id)
+        if (blob && !cancelled) {
+          setPhotos((prev) => [...prev, { id, blob, url: URL.createObjectURL(blob) }])
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [entry])
 
   async function addPhotos(files: FileList | null) {
     if (!files) return
@@ -73,21 +121,26 @@ export default function EntryForm({ date, onSaved, onCancel }: EntryFormProps) {
     setSaving(true)
     try {
       const photoRecords: PhotoRecord[] = photos.map((p) => ({
-        id: crypto.randomUUID(),
+        id: p.id ?? newId(),
         blob: p.blob,
       }))
-      const entry: PainEntry = {
-        id: crypto.randomUUID(),
-        date,
-        createdAt: Date.now(),
+      const removedPhotoIds = entry
+        ? entry.photoIds.filter((id) => !photos.some((p) => p.id === id))
+        : []
+      const saved: PainEntry = {
+        id: entry?.id ?? newId(),
+        date: entry?.date ?? date,
+        createdAt: entry?.createdAt ?? Date.now(),
         bodyPart: part,
         side,
         painLevel,
         notes: notes.trim(),
         photoIds: photoRecords.map((p) => p.id),
       }
-      await saveEntry(entry, photoRecords)
+      await saveEntry(saved, photoRecords, removedPhotoIds)
       onSaved()
+    } catch (err) {
+      alert(`儲存失敗：${err instanceof Error ? err.message : String(err)}`)
     } finally {
       setSaving(false)
     }
@@ -212,7 +265,7 @@ export default function EntryForm({ date, onSaved, onCancel }: EntryFormProps) {
           <div className="photo-row">
             {photos.map((p, i) => (
               <div key={p.url} className="photo-thumb">
-                <img src={p.url} alt={`新照片 ${i + 1}`} />
+                <img src={p.url} alt={`照片 ${i + 1}`} />
                 <button
                   type="button"
                   className="photo-remove"

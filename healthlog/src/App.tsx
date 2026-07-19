@@ -23,6 +23,7 @@ export default function App() {
   const [markedDates, setMarkedDates] = useState<Set<string>>(new Set())
   const [entries, setEntries] = useState<PainEntry[]>([])
   const [showForm, setShowForm] = useState(false)
+  const [editingEntry, setEditingEntry] = useState<PainEntry | null>(null)
   const [tab, setTab] = useState<'calendar' | 'stats'>('calendar')
   const importInputRef = useRef<HTMLInputElement>(null)
 
@@ -114,6 +115,10 @@ export default function App() {
             entries={entries}
             onChanged={() => void refresh()}
             onAdd={() => setShowForm(true)}
+            onEdit={(entry) => {
+              setEditingEntry(entry)
+              setShowForm(true)
+            }}
           />
 
           {(selectedDate !== today ||
@@ -155,11 +160,16 @@ export default function App() {
       {showForm && (
         <EntryForm
           date={selectedDate}
+          entry={editingEntry ?? undefined}
           onSaved={() => {
             setShowForm(false)
+            setEditingEntry(null)
             void refresh()
           }}
-          onCancel={() => setShowForm(false)}
+          onCancel={() => {
+            setShowForm(false)
+            setEditingEntry(null)
+          }}
         />
       )}
     </div>

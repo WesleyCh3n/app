@@ -3,6 +3,7 @@ import { deleteEntry, type PainEntry } from '../db'
 import { dayLabel } from '../dates'
 import { bodyPartLabel, LOCALE } from '../i18n'
 import { painBucket } from './EntryForm'
+import { TrashIcon } from './icons'
 import PhotoThumb from './PhotoThumb'
 
 interface DayViewProps {
@@ -10,6 +11,7 @@ interface DayViewProps {
   entries: PainEntry[]
   onChanged: () => void
   onAdd: () => void
+  onEdit: (entry: PainEntry) => void
 }
 
 function entryTitle(entry: PainEntry): string {
@@ -19,7 +21,13 @@ function entryTitle(entry: PainEntry): string {
   return `${side}${part}`
 }
 
-export default function DayView({ date, entries, onChanged, onAdd }: DayViewProps) {
+export default function DayView({
+  date,
+  entries,
+  onChanged,
+  onAdd,
+  onEdit,
+}: DayViewProps) {
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
 
   async function handleDelete(entry: PainEntry) {
@@ -42,7 +50,7 @@ export default function DayView({ date, entries, onChanged, onAdd }: DayViewProp
       ) : (
         <ul className="entry-list">
           {entries.map((entry) => (
-            <li key={entry.id} className="entry-card">
+            <li key={entry.id} className="entry-card" onClick={() => onEdit(entry)}>
               <div className="entry-top">
                 <span className={`pain-badge pain-${painBucket(entry.painLevel)}`}>
                   {entry.painLevel}
@@ -58,10 +66,13 @@ export default function DayView({ date, entries, onChanged, onAdd }: DayViewProp
                 </div>
                 <button
                   className="icon-btn entry-delete"
-                  onClick={() => handleDelete(entry)}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    void handleDelete(entry)
+                  }}
                   aria-label="刪除記錄"
                 >
-                  🗑
+                  <TrashIcon />
                 </button>
               </div>
               {entry.notes && <p className="entry-notes">{entry.notes}</p>}
