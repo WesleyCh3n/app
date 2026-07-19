@@ -1,21 +1,22 @@
 ---
 name: verify
-description: Build, launch, and drive the Painlog PWA in headless Chrome to verify changes end-to-end.
+description: Build, launch, and drive the HealthLog PWA in headless Chrome to verify changes end-to-end.
 ---
 
-# Verifying Painlog
+# Verifying HealthLog
 
-Vite + React + TS PWA. All data lives in IndexedDB (`painlog` database, `entries` + `photos` stores) — no backend.
+Vite + React + TS PWA. All data lives in IndexedDB (database named `painlog` —
+its pre-rename name, kept for data continuity; `entries` + `photos` stores) — no backend.
 
 ## Build & launch
 
-App source lives in the `painlog/` subfolder (this repo is an apps monorepo
-deployed to https://wesleych3n.github.io/app/, base path `/app/painlog/`).
+App source lives in the `healthlog/` subfolder (this repo is an apps monorepo
+deployed to https://wesleych3n.github.io/apps/, base path `/apps/healthlog/`).
 
 ```bash
-npm --prefix painlog run build                          # tsc -b && vite build
-npm --prefix painlog run preview -- --port 4173 --strictPort   # run in background
-# app is served at http://localhost:4173/app/painlog/  (note the base path!)
+npm --prefix healthlog run build                          # tsc -b && vite build
+npm --prefix healthlog run preview -- --port 4173 --strictPort   # run in background
+# app is served at http://localhost:4173/apps/healthlog/  (note the base path!)
 ```
 
 ## Drive

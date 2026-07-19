@@ -23,15 +23,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: painlog/package-lock.json
+          cache-dependency-path: healthlog/package-lock.json
       - run: npm ci
-        working-directory: painlog
+        working-directory: healthlog
       - run: npm run build
-        working-directory: painlog
+        working-directory: healthlog
       - name: Assemble site
         run: |
-          mkdir -p _site/painlog
-          cp -R painlog/dist/. _site/painlog/
+          mkdir -p _site/healthlog
+          cp -R healthlog/dist/. _site/healthlog/
           cp site/index.html _site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:

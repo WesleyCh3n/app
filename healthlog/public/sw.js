@@ -1,4 +1,4 @@
-const CACHE = 'painlog-v1'
+const CACHE = 'healthlog-v1'
 // sw.js sits next to index.html, so this resolves under any base path.
 const INDEX = new URL('index.html', self.location).pathname
 

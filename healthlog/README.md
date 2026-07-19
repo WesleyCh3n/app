@@ -1,6 +1,7 @@
-# Painlog
+# HealthLog
 
 A mobile-first PWA for tracking where it hurts, day by day, with photos.
+Live at https://wesleych3n.github.io/apps/healthlog/
 
 - **Home page**: month calendar, today selected by default, dots on days that have entries.
 - **Entries**: body part, left/right side, pain level 0–10, notes, camera photos.
@@ -18,8 +19,8 @@ On the iPhone, open the URL in Safari → Share → **Add to Home Screen** to in
 
 ## Deploy
 
-`dist/` is a static site — host it anywhere (Netlify, Vercel, GitHub Pages). Each user's data stays on their own phone; the server only serves the app itself.
+Pushing to `main` triggers the repo's GitHub Actions workflow, which builds this folder and publishes it to GitHub Pages under `/apps/healthlog/`.
 
 ## Verification
 
-See `.claude/skills/verify/SKILL.md` for the build/launch/drive recipe used to test the app end-to-end.
+See `.claude/skills/verify/SKILL.md` at the repo root for the build/launch/drive recipe used to test the app end-to-end.

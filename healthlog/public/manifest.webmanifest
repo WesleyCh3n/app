@@ -1,6 +1,6 @@
 {
-  "name": "Painlog",
-  "short_name": "Painlog",
+  "name": "HealthLog",
+  "short_name": "HealthLog",
   "description": "Track where it hurts, day by day, with photos.",
   "start_url": "./",
   "scope": "./",

@@ -41,7 +41,7 @@ export default function App() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `painlog-backup-${todayStr()}.json`
+    a.download = `healthlog-backup-${todayStr()}.json`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -60,7 +60,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>Painlog</h1>
+        <h1>HealthLog</h1>
         <div className="header-actions">
           <button className="btn btn-small" onClick={handleExport}>
             Backup

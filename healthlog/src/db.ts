@@ -18,7 +18,7 @@ export interface PhotoRecord {
   blob: Blob
 }
 
-interface PainlogDB extends DBSchema {
+interface HealthLogDB extends DBSchema {
   entries: {
     key: string
     value: PainEntry
@@ -30,11 +30,13 @@ interface PainlogDB extends DBSchema {
   }
 }
 
-let dbPromise: Promise<IDBPDatabase<PainlogDB>> | null = null
+let dbPromise: Promise<IDBPDatabase<HealthLogDB>> | null = null
 
 function getDB() {
   if (!dbPromise) {
-    dbPromise = openDB<PainlogDB>('painlog', 3, {
+    // DB name stays 'painlog' (its original name): renaming would orphan
+    // data already saved on devices — browser storage is keyed by this.
+    dbPromise = openDB<HealthLogDB>('painlog', 3, {
       async upgrade(db, oldVersion, _newVersion, tx) {
         if (oldVersion < 1) {
           const entries = db.createObjectStore('entries', { keyPath: 'id' })
@@ -116,7 +118,7 @@ interface ExportedPhoto {
 }
 
 interface ExportFile {
-  app: 'painlog'
+  app: 'healthlog' | 'painlog' // 'painlog' = backups from before the rename
   version: 1
   exportedAt: string
   entries: PainEntry[]
@@ -153,7 +155,7 @@ export async function exportAll(): Promise<Blob> {
     })
   }
   const file: ExportFile = {
-    app: 'painlog',
+    app: 'healthlog',
     version: 1,
     exportedAt: new Date().toISOString(),
     entries,
@@ -165,8 +167,8 @@ export async function exportAll(): Promise<Blob> {
 /** Merges the backup into the local database (existing ids are overwritten). Returns entry count. */
 export async function importAll(json: string): Promise<number> {
   const file = JSON.parse(json) as ExportFile
-  if (file.app !== 'painlog' || !Array.isArray(file.entries)) {
-    throw new Error('Not a Painlog backup file')
+  if ((file.app !== 'healthlog' && file.app !== 'painlog') || !Array.isArray(file.entries)) {
+    throw new Error('Not a HealthLog backup file')
   }
   const photos: PhotoRecord[] = []
   for (const photo of file.photos ?? []) {
