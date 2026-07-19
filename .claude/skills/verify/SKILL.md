@@ -34,7 +34,7 @@ const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
 
 Flows worth driving:
 - Home: `.calendar-day.is-selected` should be today; `.day-header h2` starts with "Today".
-- Add entry: "+ Log pain" → `.sheet` → select body part, `.segmented` side, range input, textarea, `setInputFiles` on `input[type=file][accept="image/*"]` → Save → `.entry-card` appears and `.calendar-dot` shows on the day.
+- Add entry: the "＋" button (aria-label 記錄疼痛) → `.sheet` (no title) → select body part, `.segmented` side, range input, textarea, `setInputFiles` on `input[type=file][accept="image/*"]` → 儲存 → `.entry-card` appears and `.calendar-dot` shows on the day. UI is Traditional Chinese (zh-TW).
 - Persistence: reload, entry + photo thumb survive.
 - Backup/Restore: "Backup" triggers a download; "Restore" opens a file chooser (use `page.waitForEvent('filechooser')`). Wipe with `indexedDB.deleteDatabase('healthlog')` + reload to test restore from scratch.
 - Delete uses `confirm()`; lightbox/import alerts use `alert()` — install a `page.on('dialog')` handler up front or clicks will hang.

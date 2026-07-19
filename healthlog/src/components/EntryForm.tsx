@@ -1,31 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { saveEntry, type PainEntry, type PhotoRecord, type Side } from '../db'
-
-const BODY_PARTS = [
-  'Head',
-  'Neck',
-  'Shoulder',
-  'Arm',
-  'Elbow',
-  'Wrist',
-  'Hand',
-  'Chest',
-  'Abdomen',
-  'Upper back',
-  'Lower back',
-  'Hip',
-  'Leg',
-  'Knee',
-  'Ankle',
-  'Foot',
-  'Other',
-]
+import {
+  BODY_PARTS,
+  FINGER_BODY_PART,
+  FINGERS,
+  KNUCKLES,
+  OTHER_BODY_PART,
+} from '../i18n'
 
 const SIDES: { value: Side; label: string }[] = [
-  { value: '', label: 'N/A' },
-  { value: 'left', label: 'Left' },
-  { value: 'right', label: 'Right' },
-  { value: 'both', label: 'Both' },
+  { value: '', label: '不分' },
+  { value: 'left', label: '左' },
+  { value: 'right', label: '右' },
+  { value: 'both', label: '兩側' },
 ]
 
 interface EntryFormProps {
@@ -42,6 +29,8 @@ interface PendingPhoto {
 export default function EntryForm({ date, onSaved, onCancel }: EntryFormProps) {
   const [bodyPart, setBodyPart] = useState(BODY_PARTS[0])
   const [customPart, setCustomPart] = useState('')
+  const [finger, setFinger] = useState(FINGERS[0])
+  const [knuckle, setKnuckle] = useState(KNUCKLES[0])
   const [side, setSide] = useState<Side>('')
   const [painLevel, setPainLevel] = useState(5)
   const [notes, setNotes] = useState('')
@@ -71,7 +60,12 @@ export default function EntryForm({ date, onSaved, onCancel }: EntryFormProps) {
   }
 
   async function handleSave() {
-    const part = bodyPart === 'Other' ? customPart.trim() : bodyPart
+    const part =
+      bodyPart === OTHER_BODY_PART
+        ? customPart.trim()
+        : bodyPart === FINGER_BODY_PART
+          ? `${finger}（${knuckle}）`
+          : bodyPart
     if (!part) return
     setSaving(true)
     try {
@@ -96,15 +90,13 @@ export default function EntryForm({ date, onSaved, onCancel }: EntryFormProps) {
     }
   }
 
-  const partMissing = bodyPart === 'Other' && !customPart.trim()
+  const partMissing = bodyPart === OTHER_BODY_PART && !customPart.trim()
 
   return (
     <div className="overlay" onClick={onCancel}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <h2>Log pain</h2>
-
         <label className="field">
-          <span>Where does it hurt?</span>
+          <span>哪裡痛？</span>
           <select value={bodyPart} onChange={(e) => setBodyPart(e.target.value)}>
             {BODY_PARTS.map((p) => (
               <option key={p} value={p}>
@@ -114,20 +106,55 @@ export default function EntryForm({ date, onSaved, onCancel }: EntryFormProps) {
           </select>
         </label>
 
-        {bodyPart === 'Other' && (
+        {bodyPart === FINGER_BODY_PART && (
+          <>
+            <div className="field">
+              <span>哪一指？</span>
+              <div className="segmented">
+                {FINGERS.map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    className={finger === f ? 'is-active' : ''}
+                    onClick={() => setFinger(f)}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="field">
+              <span>哪個指節？</span>
+              <div className="segmented">
+                {KNUCKLES.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={knuckle === k ? 'is-active' : ''}
+                    onClick={() => setKnuckle(k)}
+                  >
+                    {k}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+
+        {bodyPart === OTHER_BODY_PART && (
           <label className="field">
-            <span>Describe the location</span>
+            <span>描述疼痛位置</span>
             <input
               type="text"
               value={customPart}
               onChange={(e) => setCustomPart(e.target.value)}
-              placeholder="e.g. Right jaw"
+              placeholder="例如：右下巴"
             />
           </label>
         )}
 
         <div className="field">
-          <span>Side</span>
+          <span>側邊</span>
           <div className="segmented">
             {SIDES.map((s) => (
               <button
@@ -144,7 +171,10 @@ export default function EntryForm({ date, onSaved, onCancel }: EntryFormProps) {
 
         <label className="field">
           <span>
-            Pain level: <strong className={`pain-text pain-${painBucket(painLevel)}`}>{painLevel}/10</strong>
+            疼痛程度：
+            <strong className={`pain-text pain-${painBucket(painLevel)}`}>
+              {painLevel}/10
+            </strong>
           </span>
           <input
             type="range"
@@ -156,26 +186,26 @@ export default function EntryForm({ date, onSaved, onCancel }: EntryFormProps) {
         </label>
 
         <label className="field">
-          <span>Notes</span>
+          <span>備註</span>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={3}
-            placeholder="What were you doing? How does it feel?"
+            placeholder="當時在做什麼？感覺如何？"
           />
         </label>
 
         <div className="field">
-          <span>Photos</span>
+          <span>照片</span>
           <div className="photo-row">
             {photos.map((p, i) => (
               <div key={p.url} className="photo-thumb">
-                <img src={p.url} alt={`New photo ${i + 1}`} />
+                <img src={p.url} alt={`新照片 ${i + 1}`} />
                 <button
                   type="button"
                   className="photo-remove"
                   onClick={() => removePhoto(i)}
-                  aria-label="Remove photo"
+                  aria-label="移除照片"
                 >
                   ×
                 </button>
@@ -186,7 +216,7 @@ export default function EntryForm({ date, onSaved, onCancel }: EntryFormProps) {
               className="photo-add"
               onClick={() => fileInputRef.current?.click()}
             >
-              + Add
+              ＋新增
             </button>
           </div>
           <input
@@ -204,14 +234,14 @@ export default function EntryForm({ date, onSaved, onCancel }: EntryFormProps) {
 
         <div className="sheet-actions">
           <button className="btn" onClick={onCancel} disabled={saving}>
-            Cancel
+            取消
           </button>
           <button
             className="btn btn-primary"
             onClick={handleSave}
             disabled={saving || partMissing}
           >
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? '儲存中…' : '儲存'}
           </button>
         </div>
       </div>

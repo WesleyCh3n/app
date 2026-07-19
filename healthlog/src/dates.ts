@@ -1,3 +1,5 @@
+import { LOCALE } from './i18n'
+
 export function toDateStr(d: Date): string {
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')
@@ -14,7 +16,7 @@ export function monthPrefix(year: number, month: number): string {
 }
 
 export function monthLabel(year: number, month: number): string {
-  return new Date(year, month, 1).toLocaleDateString(undefined, {
+  return new Date(year, month, 1).toLocaleDateString(LOCALE, {
     month: 'long',
     year: 'numeric',
   })
@@ -23,10 +25,10 @@ export function monthLabel(year: number, month: number): string {
 export function dayLabel(dateStr: string): string {
   const [y, m, d] = dateStr.split('-').map(Number)
   const date = new Date(y, m - 1, d)
-  const label = date.toLocaleDateString(undefined, {
+  const label = date.toLocaleDateString(LOCALE, {
     weekday: 'short',
-    month: 'short',
+    month: 'long',
     day: 'numeric',
   })
-  return dateStr === todayStr() ? `Today · ${label}` : label
+  return dateStr === todayStr() ? `今天 · ${label}` : label
 }

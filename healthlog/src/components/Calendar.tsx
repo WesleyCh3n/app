@@ -9,7 +9,7 @@ interface CalendarProps {
   onChangeMonth: (year: number, month: number) => void
 }
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 
 export default function Calendar({
   year,
@@ -39,11 +39,11 @@ export default function Calendar({
   return (
     <div className="calendar">
       <div className="calendar-header">
-        <button className="icon-btn" onClick={prevMonth} aria-label="Previous month">
+        <button className="icon-btn" onClick={prevMonth} aria-label="上個月">
           ‹
         </button>
         <span className="calendar-title">{monthLabel(year, month)}</span>
-        <button className="icon-btn" onClick={nextMonth} aria-label="Next month">
+        <button className="icon-btn" onClick={nextMonth} aria-label="下個月">
           ›
         </button>
       </div>

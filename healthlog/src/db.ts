@@ -133,6 +133,11 @@ export async function getDatesWithEntries(monthPrefix: string): Promise<Set<stri
   return dates
 }
 
+export async function getAllEntries(): Promise<PainEntry[]> {
+  const db = await getDB()
+  return db.getAll('entries')
+}
+
 export async function getPhoto(id: string): Promise<Blob | undefined> {
   const db = await getDB()
   const record = await db.get('photos', id)
@@ -198,7 +203,7 @@ export async function exportAll(): Promise<Blob> {
 export async function importAll(json: string): Promise<number> {
   const file = JSON.parse(json) as ExportFile
   if ((file.app !== 'healthlog' && file.app !== 'painlog') || !Array.isArray(file.entries)) {
-    throw new Error('Not a HealthLog backup file')
+    throw new Error('這不是 HealthLog 的備份檔')
   }
   const photos: PhotoRecord[] = []
   for (const photo of file.photos ?? []) {

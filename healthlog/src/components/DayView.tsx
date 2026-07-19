@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { deleteEntry, type PainEntry } from '../db'
 import { dayLabel } from '../dates'
+import { bodyPartLabel, LOCALE } from '../i18n'
 import { painBucket } from './EntryForm'
 import PhotoThumb from './PhotoThumb'
 
@@ -11,17 +12,18 @@ interface DayViewProps {
   onAdd: () => void
 }
 
-function sideLabel(entry: PainEntry): string {
-  if (!entry.side) return entry.bodyPart
-  const side = entry.side === 'both' ? 'Both sides' : entry.side === 'left' ? 'Left' : 'Right'
-  return `${side} ${entry.bodyPart.toLowerCase()}`
+function entryTitle(entry: PainEntry): string {
+  const part = bodyPartLabel(entry.bodyPart)
+  if (!entry.side) return part
+  const side = entry.side === 'both' ? '兩側' : entry.side === 'left' ? '左' : '右'
+  return `${side}${part}`
 }
 
 export default function DayView({ date, entries, onChanged, onAdd }: DayViewProps) {
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
 
   async function handleDelete(entry: PainEntry) {
-    if (!confirm(`Delete this ${entry.bodyPart.toLowerCase()} entry?`)) return
+    if (!confirm(`要刪除這筆「${bodyPartLabel(entry.bodyPart)}」記錄嗎？`)) return
     await deleteEntry(entry)
     onChanged()
   }
@@ -30,13 +32,13 @@ export default function DayView({ date, entries, onChanged, onAdd }: DayViewProp
     <section className="day-view">
       <div className="day-header">
         <h2>{dayLabel(date)}</h2>
-        <button className="btn btn-primary" onClick={onAdd}>
-          + Log pain
+        <button className="btn btn-primary" onClick={onAdd} aria-label="記錄疼痛">
+          ＋
         </button>
       </div>
 
       {entries.length === 0 ? (
-        <p className="empty-state">No pain logged this day.</p>
+        <p className="empty-state">這一天沒有疼痛記錄。</p>
       ) : (
         <ul className="entry-list">
           {entries.map((entry) => (
@@ -46,9 +48,9 @@ export default function DayView({ date, entries, onChanged, onAdd }: DayViewProp
                   {entry.painLevel}
                 </span>
                 <div className="entry-title">
-                  <strong>{sideLabel(entry)}</strong>
+                  <strong>{entryTitle(entry)}</strong>
                   <span className="entry-time">
-                    {new Date(entry.createdAt).toLocaleTimeString(undefined, {
+                    {new Date(entry.createdAt).toLocaleTimeString(LOCALE, {
                       hour: 'numeric',
                       minute: '2-digit',
                     })}
@@ -57,7 +59,7 @@ export default function DayView({ date, entries, onChanged, onAdd }: DayViewProp
                 <button
                   className="icon-btn entry-delete"
                   onClick={() => handleDelete(entry)}
-                  aria-label="Delete entry"
+                  aria-label="刪除記錄"
                 >
                   🗑
                 </button>
@@ -77,7 +79,7 @@ export default function DayView({ date, entries, onChanged, onAdd }: DayViewProp
 
       {lightboxUrl && (
         <div className="overlay lightbox" onClick={() => setLightboxUrl(null)}>
-          <img src={lightboxUrl} alt="Pain photo (enlarged)" />
+          <img src={lightboxUrl} alt="疼痛照片（放大）" />
         </div>
       )}
     </section>

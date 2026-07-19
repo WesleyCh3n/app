@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Calendar from './components/Calendar'
 import DayView from './components/DayView'
 import EntryForm from './components/EntryForm'
+import StatsView from './components/StatsView'
 import {
   exportAll,
   getDatesWithEntries,
@@ -21,6 +22,7 @@ export default function App() {
   const [markedDates, setMarkedDates] = useState<Set<string>>(new Set())
   const [entries, setEntries] = useState<PainEntry[]>([])
   const [showForm, setShowForm] = useState(false)
+  const [tab, setTab] = useState<'calendar' | 'stats'>('calendar')
   const importInputRef = useRef<HTMLInputElement>(null)
 
   const refresh = useCallback(async () => {
@@ -51,9 +53,9 @@ export default function App() {
     try {
       const count = await importAll(await file.text())
       await refresh()
-      alert(`Restored ${count} entries.`)
+      alert(`已還原 ${count} 筆記錄。`)
     } catch (err) {
-      alert(`Import failed: ${err instanceof Error ? err.message : String(err)}`)
+      alert(`匯入失敗：${err instanceof Error ? err.message : String(err)}`)
     }
   }
 
@@ -63,13 +65,13 @@ export default function App() {
         <h1>HealthLog</h1>
         <div className="header-actions">
           <button className="btn btn-small" onClick={handleExport}>
-            Backup
+            備份
           </button>
           <button
             className="btn btn-small"
             onClick={() => importInputRef.current?.click()}
           >
-            Restore
+            還原
           </button>
           <input
             ref={importInputRef}
@@ -84,21 +86,44 @@ export default function App() {
         </div>
       </header>
 
-      <Calendar
-        year={year}
-        month={month}
-        selectedDate={selectedDate}
-        markedDates={markedDates}
-        onSelectDate={setSelectedDate}
-        onChangeMonth={(y, m) => setMonth({ year: y, month: m })}
-      />
+      {tab === 'calendar' ? (
+        <>
+          <Calendar
+            year={year}
+            month={month}
+            selectedDate={selectedDate}
+            markedDates={markedDates}
+            onSelectDate={setSelectedDate}
+            onChangeMonth={(y, m) => setMonth({ year: y, month: m })}
+          />
 
-      <DayView
-        date={selectedDate}
-        entries={entries}
-        onChanged={() => void refresh()}
-        onAdd={() => setShowForm(true)}
-      />
+          <DayView
+            date={selectedDate}
+            entries={entries}
+            onChanged={() => void refresh()}
+            onAdd={() => setShowForm(true)}
+          />
+        </>
+      ) : (
+        <StatsView />
+      )}
+
+      <nav className="tabbar">
+        <button
+          className={tab === 'calendar' ? 'is-active' : ''}
+          onClick={() => setTab('calendar')}
+        >
+          <span className="tab-icon">📅</span>
+          日曆
+        </button>
+        <button
+          className={tab === 'stats' ? 'is-active' : ''}
+          onClick={() => setTab('stats')}
+        >
+          <span className="tab-icon">📊</span>
+          統計
+        </button>
+      </nav>
 
       {showForm && (
         <EntryForm

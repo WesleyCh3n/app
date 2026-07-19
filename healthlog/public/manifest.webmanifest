@@ -1,7 +1,8 @@
 {
   "name": "HealthLog",
   "short_name": "HealthLog",
-  "description": "Track where it hurts, day by day, with photos.",
+  "description": "記錄每天哪裡痛，附上照片。",
+  "lang": "zh-Hant-TW",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

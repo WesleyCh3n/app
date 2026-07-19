@@ -27,7 +27,7 @@ export default function PhotoThumb({ photoId, onOpen }: PhotoThumbProps) {
   if (!url) return <div className="photo-thumb photo-thumb-loading" />
   return (
     <button className="photo-thumb" onClick={() => onOpen(url)}>
-      <img src={url} alt="Pain photo" />
+      <img src={url} alt="疼痛照片" />
     </button>
   )
 }
