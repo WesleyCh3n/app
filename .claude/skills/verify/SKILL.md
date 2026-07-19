@@ -5,8 +5,9 @@ description: Build, launch, and drive the HealthLog PWA in headless Chrome to ve
 
 # Verifying HealthLog
 
-Vite + React + TS PWA. All data lives in IndexedDB (database named `painlog` —
-its pre-rename name, kept for data continuity; `entries` + `photos` stores) — no backend.
+Vite + React + TS PWA. All data lives in IndexedDB (database `healthlog`,
+`entries` + `photos` stores) — no backend. On startup the app migrates any
+legacy `painlog` database (the pre-rename name) into `healthlog` and deletes it.
 
 ## Build & launch
 
@@ -35,7 +36,7 @@ Flows worth driving:
 - Home: `.calendar-day.is-selected` should be today; `.day-header h2` starts with "Today".
 - Add entry: "+ Log pain" → `.sheet` → select body part, `.segmented` side, range input, textarea, `setInputFiles` on `input[type=file][accept="image/*"]` → Save → `.entry-card` appears and `.calendar-dot` shows on the day.
 - Persistence: reload, entry + photo thumb survive.
-- Backup/Restore: "Backup" triggers a download; "Restore" opens a file chooser (use `page.waitForEvent('filechooser')`). Wipe with `indexedDB.deleteDatabase('painlog')` + reload to test restore from scratch.
+- Backup/Restore: "Backup" triggers a download; "Restore" opens a file chooser (use `page.waitForEvent('filechooser')`). Wipe with `indexedDB.deleteDatabase('healthlog')` + reload to test restore from scratch.
 - Delete uses `confirm()`; lightbox/import alerts use `alert()` — install a `page.on('dialog')` handler up front or clicks will hang.
 
 ## Gotchas

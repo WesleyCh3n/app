@@ -1,4 +1,4 @@
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from 'idb'
 
 export type Side = '' | 'left' | 'right' | 'both'
 
@@ -34,34 +34,64 @@ let dbPromise: Promise<IDBPDatabase<HealthLogDB>> | null = null
 
 function getDB() {
   if (!dbPromise) {
-    // DB name stays 'painlog' (its original name): renaming would orphan
-    // data already saved on devices — browser storage is keyed by this.
-    dbPromise = openDB<HealthLogDB>('painlog', 3, {
-      async upgrade(db, oldVersion, _newVersion, tx) {
-        if (oldVersion < 1) {
+    dbPromise = (async () => {
+      const db = await openDB<HealthLogDB>('healthlog', 1, {
+        upgrade(db) {
           const entries = db.createObjectStore('entries', { keyPath: 'id' })
           entries.createIndex('by-date', 'date')
           db.createObjectStore('photos', { keyPath: 'id' })
-        }
-        if (oldVersion >= 1 && oldVersion < 3) {
-          // v2 briefly had sync support: purge its tombstones and extra fields.
-          let cursor = await tx.objectStore('entries').openCursor()
-          while (cursor) {
-            const record = cursor.value as PainEntry & { deleted?: boolean }
-            if (record.deleted) {
-              cursor.delete()
-            } else {
-              const { id, date, createdAt, bodyPart, side, painLevel, notes, photoIds } =
-                record
-              cursor.update({ id, date, createdAt, bodyPart, side, painLevel, notes, photoIds })
-            }
-            cursor = await cursor.continue()
-          }
-        }
-      },
-    })
+        },
+      })
+      await migrateLegacyDB(db)
+      return db
+    })()
   }
   return dbPromise
+}
+
+/**
+ * One-time move from the old 'painlog' database (the app's pre-rename name).
+ * Copies everything across (dropping sync-era tombstones/extra fields from
+ * its brief v2 schema), then deletes the old database.
+ */
+async function migrateLegacyDB(db: IDBPDatabase<HealthLogDB>) {
+  if (!('databases' in indexedDB)) return
+  const existing = await indexedDB.databases()
+  if (!existing.some((d) => d.name === 'painlog')) return
+
+  const legacy = await openDB('painlog')
+  try {
+    if (legacy.objectStoreNames.contains('entries')) {
+      const entries = (await legacy.getAll('entries')) as (PainEntry & {
+        deleted?: boolean
+      })[]
+      const photos = legacy.objectStoreNames.contains('photos')
+        ? ((await legacy.getAll('photos')) as PhotoRecord[])
+        : []
+      // Only copy into an empty target, so a previously interrupted
+      // migration (or a retried delete) can never clobber newer data.
+      if ((await db.count('entries')) === 0) {
+        const tx = db.transaction(['entries', 'photos'], 'readwrite')
+        for (const photo of photos) {
+          void tx.objectStore('photos').put({ id: photo.id, blob: photo.blob })
+        }
+        for (const record of entries) {
+          if (record.deleted) continue
+          const { id, date, createdAt, bodyPart, side, painLevel, notes, photoIds } =
+            record
+          void tx
+            .objectStore('entries')
+            .put({ id, date, createdAt, bodyPart, side, painLevel, notes, photoIds })
+        }
+        await tx.done
+      }
+    }
+  } finally {
+    legacy.close()
+  }
+  // Fire-and-forget: if another tab still holds the old DB open this would
+  // block; the copy above is idempotent so it just retries next launch.
+  void deleteDB('painlog')
 }
 
 export async function saveEntry(entry: PainEntry, photos: PhotoRecord[]) {
