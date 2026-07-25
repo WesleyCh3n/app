@@ -323,6 +323,17 @@ body {
   white-space: pre-wrap;
 }
 
+.swelling-tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--pain-high);
+  vertical-align: 2px;
+}
+
 .pain-badge {
   width: 34px;
   height: 34px;

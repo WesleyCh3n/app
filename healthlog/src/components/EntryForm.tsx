@@ -67,6 +67,7 @@ export default function EntryForm({ date, entry, onSaved, onCancel }: EntryFormP
     entry ? entry.side : BODY_PARTS[0] === FINGER_BODY_PART ? 'right' : '',
   )
   const [painLevel, setPainLevel] = useState(entry?.painLevel ?? 5)
+  const [swelling, setSwelling] = useState(entry?.swelling ?? false)
   const [notes, setNotes] = useState(entry?.notes ?? '')
   const [photos, setPhotos] = useState<PendingPhoto[]>([])
   const [saving, setSaving] = useState(false)
@@ -134,6 +135,7 @@ export default function EntryForm({ date, entry, onSaved, onCancel }: EntryFormP
         bodyPart: part,
         side,
         painLevel,
+        swelling,
         notes: notes.trim(),
         photoIds: photoRecords.map((p) => p.id),
       }
@@ -249,6 +251,27 @@ export default function EntryForm({ date, entry, onSaved, onCancel }: EntryFormP
             onChange={(e) => setPainLevel(Number(e.target.value))}
           />
         </label>
+
+        <div className="field">
+          <span>紅腫</span>
+          <div className="segmented">
+            {(
+              [
+                { value: false, label: '無' },
+                { value: true, label: '有' },
+              ] as const
+            ).map((s) => (
+              <button
+                key={s.label}
+                type="button"
+                className={swelling === s.value ? 'is-active' : ''}
+                onClick={() => setSwelling(s.value)}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <label className="field">
           <span>備註</span>

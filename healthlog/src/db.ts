@@ -9,6 +9,7 @@ export interface PainEntry {
   bodyPart: string
   side: Side
   painLevel: number // 0-10
+  swelling?: boolean // 紅腫：true = 有, absent/false = 無 (entries predate this field)
   notes: string
   photoIds: string[]
 }

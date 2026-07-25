@@ -56,7 +56,10 @@ export default function DayView({
                   {entry.painLevel}
                 </span>
                 <div className="entry-title">
-                  <strong>{entryTitle(entry)}</strong>
+                  <strong>
+                    {entryTitle(entry)}
+                    {entry.swelling && <span className="swelling-tag">紅腫</span>}
+                  </strong>
                   <span className="entry-time">
                     {new Date(entry.createdAt).toLocaleTimeString(LOCALE, {
                       hour: 'numeric',
