@@ -9,9 +9,17 @@ import PhotoThumb from './PhotoThumb'
 interface DayViewProps {
   date: string
   entries: PainEntry[]
+  /** Recent entries offered as one-tap 延續 chips for pains that may still hurt. */
+  continuations: PainEntry[]
   onChanged: () => void
   onAdd: () => void
   onEdit: (entry: PainEntry) => void
+  onContinue: (entry: PainEntry) => void
+}
+
+function daysBeforeLabel(from: string, to: string): string {
+  const diff = Math.round((Date.parse(to) - Date.parse(from)) / 86400000)
+  return diff === 1 ? '昨天' : diff === 2 ? '前天' : `${diff} 天前`
 }
 
 function entryTitle(entry: PainEntry): string {
@@ -24,9 +32,11 @@ function entryTitle(entry: PainEntry): string {
 export default function DayView({
   date,
   entries,
+  continuations,
   onChanged,
   onAdd,
   onEdit,
+  onContinue,
 }: DayViewProps) {
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
 
@@ -44,6 +54,16 @@ export default function DayView({
           ＋
         </button>
       </div>
+
+      {continuations.length > 0 && (
+        <div className="continue-row">
+          {continuations.map((c) => (
+            <button key={c.id} className="continue-chip" onClick={() => onContinue(c)}>
+              ↻ 延續{daysBeforeLabel(c.date, date)}：{entryTitle(c)}
+            </button>
+          ))}
+        </div>
+      )}
 
       {entries.length === 0 ? (
         <p className="empty-state">這一天沒有疼痛記錄。</p>

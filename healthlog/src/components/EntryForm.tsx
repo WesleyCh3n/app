@@ -14,6 +14,7 @@ import {
   KNUCKLES,
   OTHER_BODY_PART,
 } from '../i18n'
+import { dayLabel } from '../dates'
 import { newId } from '../id'
 import { compressImage } from '../image'
 
@@ -28,6 +29,8 @@ interface EntryFormProps {
   date: string
   /** When set, the form edits this entry instead of creating a new one. */
   entry?: PainEntry
+  /** When set, prefills from this earlier entry and links the save into its episode. */
+  continueFrom?: PainEntry
   onSaved: () => void
   onCancel: () => void
 }
@@ -56,18 +59,26 @@ function parseStoredBodyPart(stored: string) {
   }
 }
 
-export default function EntryForm({ date, entry, onSaved, onCancel }: EntryFormProps) {
-  const initial = entry ? parseStoredBodyPart(entry.bodyPart) : null
+export default function EntryForm({
+  date,
+  entry,
+  continueFrom,
+  onSaved,
+  onCancel,
+}: EntryFormProps) {
+  // continuing an ongoing pain prefills everything but the day-specific notes/photos
+  const source = entry ?? continueFrom ?? null
+  const initial = source ? parseStoredBodyPart(source.bodyPart) : null
   const [bodyPart, setBodyPart] = useState(initial?.bodyPart ?? BODY_PARTS[0])
   const [customPart, setCustomPart] = useState(initial?.custom ?? '')
   const [finger, setFinger] = useState(initial?.finger ?? FINGERS[2]) // 中指
   const [knuckle, setKnuckle] = useState(initial?.knuckle ?? KNUCKLES[0])
   // 手指 is the default body part, and fingers default to the right hand
   const [side, setSide] = useState<Side>(
-    entry ? entry.side : BODY_PARTS[0] === FINGER_BODY_PART ? 'right' : '',
+    source ? source.side : BODY_PARTS[0] === FINGER_BODY_PART ? 'right' : '',
   )
-  const [painLevel, setPainLevel] = useState(entry?.painLevel ?? 5)
-  const [swelling, setSwelling] = useState(entry?.swelling ?? false)
+  const [painLevel, setPainLevel] = useState(source?.painLevel ?? 5)
+  const [swelling, setSwelling] = useState(source?.swelling ?? false)
   const [notes, setNotes] = useState(entry?.notes ?? '')
   const [photos, setPhotos] = useState<PendingPhoto[]>([])
   const [saving, setSaving] = useState(false)
@@ -136,6 +147,11 @@ export default function EntryForm({ date, entry, onSaved, onCancel }: EntryFormP
         side,
         painLevel,
         swelling,
+        episodeId: entry
+          ? entry.episodeId
+          : continueFrom
+            ? (continueFrom.episodeId ?? continueFrom.id)
+            : undefined,
         notes: notes.trim(),
         photoIds: photoRecords.map((p) => p.id),
       }
@@ -153,6 +169,9 @@ export default function EntryForm({ date, entry, onSaved, onCancel }: EntryFormP
   return (
     <div className="overlay" onClick={onCancel}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        {continueFrom && !entry && (
+          <p className="continue-hint">延續 {dayLabel(continueFrom.date)} 的疼痛記錄</p>
+        )}
         <label className="field">
           <span>哪裡痛？</span>
           <select

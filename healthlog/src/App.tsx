@@ -6,6 +6,7 @@ import StatsView from './components/StatsView'
 import { CalendarIcon, ChartIcon } from './components/icons'
 import {
   exportAll,
+  getContinuationCandidates,
   getDatesWithEntries,
   getEntriesForDate,
   importAll,
@@ -22,8 +23,10 @@ export default function App() {
   })
   const [markedDates, setMarkedDates] = useState<Set<string>>(new Set())
   const [entries, setEntries] = useState<PainEntry[]>([])
+  const [continuations, setContinuations] = useState<PainEntry[]>([])
   const [showForm, setShowForm] = useState(false)
   const [editingEntry, setEditingEntry] = useState<PainEntry | null>(null)
+  const [continueFrom, setContinueFrom] = useState<PainEntry | null>(null)
   const [tab, setTab] = useState<'calendar' | 'stats'>('calendar')
   const importInputRef = useRef<HTMLInputElement>(null)
 
@@ -34,6 +37,7 @@ export default function App() {
     ])
     setMarkedDates(marked)
     setEntries(dayEntries)
+    setContinuations(await getContinuationCandidates(selectedDate, dayEntries))
   }, [year, month, selectedDate])
 
   useEffect(() => {
@@ -113,10 +117,15 @@ export default function App() {
           <DayView
             date={selectedDate}
             entries={entries}
+            continuations={continuations}
             onChanged={() => void refresh()}
             onAdd={() => setShowForm(true)}
             onEdit={(entry) => {
               setEditingEntry(entry)
+              setShowForm(true)
+            }}
+            onContinue={(entry) => {
+              setContinueFrom(entry)
               setShowForm(true)
             }}
           />
@@ -161,14 +170,17 @@ export default function App() {
         <EntryForm
           date={selectedDate}
           entry={editingEntry ?? undefined}
+          continueFrom={continueFrom ?? undefined}
           onSaved={() => {
             setShowForm(false)
             setEditingEntry(null)
+            setContinueFrom(null)
             void refresh()
           }}
           onCancel={() => {
             setShowForm(false)
             setEditingEntry(null)
+            setContinueFrom(null)
           }}
         />
       )}

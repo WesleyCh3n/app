@@ -1,4 +1,5 @@
 import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { toDateStr } from './dates'
 
 export type Side = '' | 'left' | 'right' | 'both'
 
@@ -10,6 +11,7 @@ export interface PainEntry {
   side: Side
   painLevel: number // 0-10
   swelling?: boolean // 紅腫：true = 有, absent/false = 無 (entries predate this field)
+  episodeId?: string // links a multi-day pain to the id of its first entry
   notes: string
   photoIds: string[]
 }
@@ -139,6 +141,46 @@ export async function getDatesWithEntries(monthPrefix: string): Promise<Set<stri
     cursor = await cursor.continue()
   }
   return dates
+}
+
+/** How many days back the 延續 quick action looks for an ongoing pain. */
+const CONTINUATION_LOOKBACK_DAYS = 3
+
+/**
+ * Entries from the few days before `date` that look like an ongoing pain not
+ * yet logged on `date` — offered as one-tap 延續 chips. One candidate per
+ * body part + side (the most recent), skipping pains already recorded on
+ * `date` (same part+side or same episode).
+ */
+export async function getContinuationCandidates(
+  date: string,
+  dayEntries: PainEntry[],
+): Promise<PainEntry[]> {
+  const db = await getDB()
+  const [y, m, d] = date.split('-').map(Number)
+  const from = toDateStr(new Date(y, m - 1, d - CONTINUATION_LOOKBACK_DAYS))
+  const range = IDBKeyRange.bound(from, date, false, true)
+  const recent = await db.getAllFromIndex('entries', 'by-date', range)
+
+  const partKey = (e: PainEntry) => `${e.bodyPart}|${e.side}`
+  const doneParts = new Set(dayEntries.map(partKey))
+  const doneEpisodes = new Set(dayEntries.map((e) => e.episodeId ?? e.id))
+
+  const byPart = new Map<string, PainEntry>()
+  for (const e of recent) {
+    if (doneParts.has(partKey(e)) || doneEpisodes.has(e.episodeId ?? e.id)) continue
+    const prev = byPart.get(partKey(e))
+    if (
+      !prev ||
+      e.date > prev.date ||
+      (e.date === prev.date && e.createdAt > prev.createdAt)
+    ) {
+      byPart.set(partKey(e), e)
+    }
+  }
+  return [...byPart.values()].sort(
+    (a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt,
+  )
 }
 
 export async function getAllEntries(): Promise<PainEntry[]> {
